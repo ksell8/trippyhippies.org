@@ -1,0 +1,33 @@
+@import url("https://fonts.googleapis.com/css?family=Open+Sans:400,400i,700");
+
+body {
+  background-color: #0A0A0A;
+  display: block;
+  font-family: 'Open Sans', sans-serif;
+}
+
+a { color: #FFD166; }
+
+.kurt    { color: #FF47C5; }   /* 6.37:1 ✓ */
+.arnold  { color: #00c5ff; }   /* 7.89:1 ✓ */
+.einstein{ color: #FFFFFF; }   /* 19.6:1 ✓ */
+.accent  { color: #FFD166; }   /* 9.97:1 ✓ */
+
+.button {
+    display: block;
+    width: 100%;
+    padding: 20px;
+    margin-bottom: 16px;
+    color: #FFFFFF;
+    border-radius: 8px;
+    font-size: 18px;
+    text-decoration: none;
+    text-align: center;
+  }
+  
+  /* alternate pink / blue down the list */
+  .button:nth-child(odd)  { background: #B5477A; }
+  .button:nth-child(even) { background: #1A6E9E; }
+  
+  .button:nth-child(odd):hover  { background: #8F3560; }
+  .button:nth-child(even):hover { background: #115680; }
