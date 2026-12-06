@@ -29,6 +29,12 @@ The role needs `s3:ListBucket` and `s3:GetBucketLocation` on the bucket, `s3:Put
 and `s3:PutObjectAcl` on `index.html`, `favicon.ico` and `assets/*`, and
 `cloudfront:GetDistribution` and `cloudfront:CreateInvalidation` on the distribution.
 
-The bucket root also holds the other pages, so s3deploy runs with `-max-delete 0`: it
-uploads new and changed files and never deletes anything. Removing a file from this repo
-does not remove it from the site; delete it from the bucket by hand.
+The bucket root also holds the other pages, so the deploy only syncs this repo's files.
+s3deploy lists the whole bucket root and would plan to delete every key it does not find
+in the site files; `scripts/s3deploy_ignore.py` builds an `-ignore` pattern (passed as
+`S3DEPLOY_IGNORE`) that matches every key except the staged files, so s3deploy logs the
+other projects' files as "ignored" and leaves them alone. Pull requests run its tests
+(`python3 -m unittest discover -s tests`) and check the pattern with Go's regexp engine,
+the one s3deploy uses. s3deploy also runs with `-max-delete 0` as a second guard, so it
+never deletes anything: removing a file from this repo does not remove it from the site;
+delete it from the bucket by hand.

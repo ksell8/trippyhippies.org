@@ -13,8 +13,11 @@ name: Deploy to S3
 # All four are required: the deploy job fails if any of them is not set.
 #
 # The bucket root also holds pages this repo does not version (trans-game/,
-# homework/, el-pato/, ...), so s3deploy runs with -max-delete 0: it uploads
-# new and changed files and never deletes anything from the bucket.
+# homework/, el-pato/, ...). s3deploy lists the whole bucket root and would plan to
+# delete every key it does not find in _site, so the deploy only syncs this repo's
+# files: scripts/s3deploy_ignore.py turns the staged file list into an -ignore
+# pattern (S3DEPLOY_IGNORE) that matches every other key, and s3deploy leaves
+# matching keys alone. -max-delete 0 stays as a second guard: nothing is deleted.
 
 on:
   push:
@@ -33,6 +36,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      ignore: ${{ steps.ignore.outputs.pattern }}
     steps:
       - uses: actions/checkout@v4
 
@@ -41,6 +46,17 @@ jobs:
           mkdir _site
           cp -R index.html favicon.ico assets _site/
           find _site -type f | sort
+
+      # Every key in the bucket that is not one of the files staged above is
+      # ignored by s3deploy (see scripts/s3deploy_ignore.py), so the deploy never
+      # touches the other projects in the bucket root.
+      - name: Build the s3deploy ignore pattern
+        id: ignore
+        run: |
+          python3 -m unittest discover -s tests -v
+          pattern=$(python3 scripts/s3deploy_ignore.py _site)
+          go run tests/re2check.go "$pattern" _site
+          echo "pattern=$pattern" >> "$GITHUB_OUTPUT"
 
       - name: Report missing repository variables
         env:
@@ -106,13 +122,15 @@ jobs:
           aws-region: ${{ vars.AWS_REGION }}
 
       # The s3deploy version comes from the action (its s3deploy-version/go.mod).
-      # No S3DEPLOY_PATH: files go to the bucket root. -max-delete 0 keeps
-      # s3deploy from deleting the other sites stored in the same bucket.
+      # No S3DEPLOY_PATH: files go to the bucket root. S3DEPLOY_IGNORE makes
+      # s3deploy skip ("ignored") every key that is not one of this repo's files,
+      # and -max-delete 0 keeps it from deleting anything even if that failed.
       - name: Deploy
         uses: ksell8/s3-deploy@v1
         env:
           S3DEPLOY_SOURCE: _site
           S3DEPLOY_BUCKET: ${{ vars.S3_BUCKET }}
           S3DEPLOY_REGION: ${{ vars.AWS_REGION }}
+          S3DEPLOY_IGNORE: ${{ needs.build.outputs.ignore }}
         with:
           args: -max-delete 0 -distribution-id ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }} -v
